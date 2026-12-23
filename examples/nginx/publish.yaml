@@ -1,0 +1,9 @@
+version: 1
+profile: project-demo
+provider:
+  type: opentunnel
+  api: https://opentunnel.xyz
+routes:
+  demo:
+    target: nginx:8080
+    proxyProtocol: v2

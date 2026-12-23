@@ -1,0 +1,53 @@
+services:
+  web:
+    image: tunnel-publish-example:local
+    build: ./demo
+    command: ["node", "/app/demo.mjs"]
+    environment: { ROLE: web, PORT: "3000" }
+    networks: [app]
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  api:
+    image: tunnel-publish-example:local
+    build: ./demo
+    command: ["node", "/app/demo.mjs"]
+    environment: { ROLE: api, PORT: "8080", DEMO_TOKEN_FILE: /run/secrets/demo_token }
+    networks: [app, data]
+    secrets: [demo_token]
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  vault:
+    image: tunnel-publish-example:local
+    build: ./demo
+    command: ["node", "/app/demo.mjs"]
+    environment: { ROLE: vault, PORT: "9090" }
+    networks: [data]
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  nginx:
+    image: nginx:stable-alpine
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    user: "101:101"
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./demo/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks: [app]
+    depends_on: [web, api]
+networks:
+  app:
+    internal: true
+  data:
+    internal: true
+secrets:
+  demo_token:
+    file: ${TUNNEL_PUBLISH_DEMO_TOKEN_FILE:-./demo/disabled-token.txt}

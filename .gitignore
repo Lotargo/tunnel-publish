@@ -1,0 +1,9 @@
+node_modules/
+.local/
+.env
+.env.*
+*.pem
+*.key
+*.htpasswd
+*.token
+__pycache__/

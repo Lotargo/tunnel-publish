@@ -1,0 +1,22 @@
+{
+  "name": "@lotargo/tunnel-publish",
+  "version": "0.1.0",
+  "description": "Publish Docker Compose services through OpenTunnel and a local reverse proxy.",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": { "node": ">=24" },
+  "bin": { "tunnel-publish": "src/cli.mjs" },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "validate:example": "node src/cli.mjs validate --config examples/nginx/publish.yaml",
+    "build:docker": "docker build -t tunnel-publish:local ."
+  },
+  "dependencies": {
+    "@opentunnel/client": "0.7.0",
+    "@opentunnel/protocol": "0.7.0",
+    "effect": "4.2.1",
+    "undici": "8.14.1",
+    "yaml": "2.9.1"
+  }
+}
