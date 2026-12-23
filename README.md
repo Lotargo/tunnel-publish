@@ -215,6 +215,7 @@ docker compose exec tunnel-publish tunnel-publish status
 
 - Удалите блок `nginx` и зависимость `depends_on: [nginx]` у `tunnel-publish`. В `tunnel-publish` можно указать `depends_on: [frontend, backend]`.
 - Подключите публикуемые сервисы к `publish-edge`, оставив их существующие сети. У frontend получится `networks: [app, publish-edge]`, у backend `networks: [app, data, publish-edge]`. Redis остаётся только в `data`.
+- В прямом режиме фиксированные IP не нужны. Замените блок сетей `tunnel-publish` на `networks: [publish-edge]`, а определение `publish-edge` внизу Compose на `publish-edge: {}`. Docker назначит адреса автоматически, исключая конфликт статического IP с динамическими адресами приложений. Если меняете уже работающую сеть и имена сервисов перестали разрешаться, обновите подключение контейнеров командой `docker compose up -d --force-recreate frontend backend tunnel-publish`.
 - Сохраните именованный том, настройки безопасности и healthcheck издателя.
 
 ```yaml
@@ -234,7 +235,7 @@ routes:
 
 Каждый маршрут получит отдельный публичный адрес (`web.<id>.opentunnel.xyz` и `api.<id>.opentunnel.xyz`). Если приложение монолитное, достаточно одного маршрута к нему. Для разных адресов настройте API base URL и CORS в frontend и backend.
 
-В прямом режиме HTTP-сервис получает все пути, доступные на выбранном порту. Приложение самостоятельно проверяет пользовательский доступ и входные заголовки. При `proxyProtocol: none` исходный IP посетителя через доверенный PROXY v2 не передаётся, а клиентские forwarding-заголовки следует считать недоверенными. Схема прямой публикации не предоставляет маршрутизацию по HTTP-путям на одном поддомене.
+В прямом режиме HTTP-сервис получает все пути, доступные на выбранном порту. Приложение самостоятельно проверяет пользовательский доступ и входные заголовки. При `proxyProtocol: none` исходный IP посетителя через доверенный PROXY v2 не передаётся, а клиентские forwarding-заголовки следует считать недоверенными. Маршрутизация по HTTP-путям внутри одного поддомена в прямом режиме выполняется целевым приложением. Два поддомена, обычный HTTP, авторизация, WebSocket, SSE и восстановление после перезапуска проверены через Cloud Shell.
 
 ### 5. Вариант с Traefik
 
@@ -315,7 +316,7 @@ http:
 
 После изменения hostname выполните `docker compose restart traefik`. В дальнейшем добавляйте middleware для нужной авторизации, rate limiting и других правил доступа.
 
-Traefik принимает на PROXY-listener также обычные соединения, поэтому выделенная edge-сеть без host ports и ограничение `trustedIPs` важны. В этом шаблоне допустимый HTTP Host задан явно. Проверка соответствия Host служебному authority из PROXY v2 реализована в Nginx-примере. Конфигурация Traefik приведена по [документации entryPoints](https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/), [file provider](https://doc.traefik.io/traefik/reference/dynamic-configuration/file/) и [Headers](https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/headers/); внешняя интеграционная проверка этой схемы пока не выполнялась.
+Traefik принимает на PROXY-listener также обычные соединения, поэтому выделенная edge-сеть без host ports и ограничение `trustedIPs` важны. В этом шаблоне допустимый HTTP Host задан явно. Проверка соответствия Host служебному authority из PROXY v2 реализована в Nginx-примере. Конфигурация Traefik приведена по [документации entryPoints](https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/), [file provider](https://doc.traefik.io/traefik/reference/dynamic-configuration/file/) и [Headers](https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/headers/); схема проверена через публичный OpenTunnel и независимый клиент Google Cloud Shell с Traefik 3.8.3.
 
 ### Основной Compose и overlay
 
