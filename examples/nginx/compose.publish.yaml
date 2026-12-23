@@ -7,7 +7,7 @@ services:
     volumes:
       - ./publication.conf:/etc/nginx/conf.d/publication.conf:ro
   tunnel-publish:
-    image: tunnel-publish:local
+    image: ${TUNNEL_PUBLISH_IMAGE:-ghcr.io/lotargo/tunnel-publish:0.1.0}
     command: ["run", "--config", "/config/publish.yaml"]
     user: "1000:1000"
     init: true

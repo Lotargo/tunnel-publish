@@ -1,0 +1,9 @@
+version: 1
+profile: direct-demo
+provider:
+  type: opentunnel
+  api: https://opentunnel.xyz
+routes:
+  demo:
+    target: app:8080
+    proxyProtocol: none

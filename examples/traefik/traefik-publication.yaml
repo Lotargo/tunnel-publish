@@ -1,0 +1,42 @@
+http:
+  routers:
+    frontend:
+      entryPoints:
+        - publish
+      rule: Host(`demo.replace-me.opentunnel.xyz`) && PathPrefix(`/`) && !Path(`/api`)
+        && !PathPrefix(`/api/`) && !Path(`/admin`) && !PathPrefix(`/admin/`)
+      priority: 1
+      middlewares:
+        - publication-headers
+      service: frontend
+    backend:
+      entryPoints:
+        - publish
+      rule: Host(`demo.replace-me.opentunnel.xyz`) && (PathPrefix(`/api/public/`) ||
+        Path(`/ws`) || Path(`/events`))
+      priority: 100
+      middlewares:
+        - publication-headers
+      service: backend
+  middlewares:
+    publication-headers:
+      headers:
+        customRequestHeaders:
+          X-Forwarded-Proto: https
+          X-Forwarded-Port: "443"
+          Forwarded: ""
+          CF-Connecting-IP: ""
+          True-Client-IP: ""
+          X-Authenticated-User: ""
+          X-Original-URL: ""
+          X-Rewrite-URL: ""
+        contentTypeNosniff: true
+  services:
+    frontend:
+      loadBalancer:
+        servers:
+          - url: http://web:3000
+    backend:
+      loadBalancer:
+        servers:
+          - url: http://api:8080

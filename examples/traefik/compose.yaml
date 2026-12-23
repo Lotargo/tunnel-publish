@@ -1,0 +1,128 @@
+services:
+  web:
+    image: tunnel-publish-example:local
+    command:
+      - node
+      - /app/demo.mjs
+    environment:
+      ROLE: web
+      PORT: "3000"
+    networks:
+      - app
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    build: ../nginx/demo
+  api:
+    image: tunnel-publish-example:local
+    command:
+      - node
+      - /app/demo.mjs
+    environment:
+      ROLE: api
+      PORT: "8080"
+      DEMO_TOKEN_FILE: /run/secrets/demo_token
+    networks:
+      - app
+      - data
+    secrets:
+      - demo_token
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    build: ../nginx/demo
+  vault:
+    image: tunnel-publish-example:local
+    command:
+      - node
+      - /app/demo.mjs
+    environment:
+      ROLE: vault
+      PORT: "9090"
+    networks:
+      - data
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    build: ../nginx/demo
+  tunnel-publish:
+    image: ${TUNNEL_PUBLISH_IMAGE:-ghcr.io/lotargo/tunnel-publish:0.1.0}
+    command:
+      - run
+      - --config
+      - /config/publish.yaml
+    user: 1000:1000
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+      - /run/tunnel-publish:uid=1000,gid=1000,mode=0700
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./publish.yaml:/config/publish.yaml:ro
+      - tunnel-publish-state:/state
+    networks:
+      publish-edge:
+        ipv4_address: 172.16.246.2
+    depends_on:
+      - traefik
+    healthcheck:
+      test:
+        - CMD
+        - tunnel-publish
+        - health
+        - --ready
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+  traefik:
+    image: traefik:v3.8.3
+    user: 1000:1000
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - --entrypoints.publish.address=172.16.246.3:8080
+      - --entrypoints.publish.proxyprotocol.trustedips=172.16.246.2/32
+      - --providers.file.filename=/etc/traefik/publication.yaml
+    volumes:
+      - ${TUNNEL_PUBLISH_TRAEFIK_CONFIG:-./traefik-publication.yaml}:/etc/traefik/publication.yaml:ro
+    networks:
+      app: {}
+      publish-edge:
+        ipv4_address: 172.16.246.3
+    depends_on:
+      - web
+      - api
+networks:
+  app:
+    internal: true
+  data:
+    internal: true
+  publish-edge:
+    ipam:
+      config:
+        - subnet: 172.16.246.0/28
+secrets:
+  demo_token:
+    file: ${TUNNEL_PUBLISH_DEMO_TOKEN_FILE:-../nginx/demo/disabled-token.txt}
+name: tunnel-publish-traefik-demo
+volumes:
+  tunnel-publish-state: {}

@@ -5,6 +5,9 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
+  "repository": { "type": "git", "url": "https://github.com/Lotargo/tunnel-publish.git" },
+  "homepage": "https://github.com/Lotargo/tunnel-publish#readme",
+  "bugs": { "url": "https://github.com/Lotargo/tunnel-publish/issues" },
   "engines": { "node": ">=24" },
   "bin": { "tunnel-publish": "src/cli.mjs" },
   "scripts": {

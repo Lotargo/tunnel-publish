@@ -47,7 +47,7 @@ docker run --rm --network tunnel-publish-demo_publish-edge --mount "type=bind,so
 
 ## Дополнительная приёмка Traefik и прямого режима
 
-Дата испытаний: 2026-12-23. Для каждого варианта запущен временный самостоятельный Compose-проект с отдельным томом identity, без публикации host ports. Использовались те же синтетические frontend, API и vault. В Traefik 3.8.3 применялись file provider, выделенный PROXY v2 listener, явный разрешённый Host и правила из README. В прямом режиме использовались два публичных маршрута к отдельным HTTP-сервисам с `proxyProtocol: none`.
+Дата испытаний: 2026-12-23. Для каждого варианта запущен временный самостоятельный Compose-проект с отдельным томом identity, без публикации host ports. Использовались те же синтетические frontend, API и vault. В Traefik 3.8.3 применялись file provider, выделенный PROXY v2 listener, явный разрешённый Host и правила из README.ru.md. В прямом режиме использовались два публичных маршрута к отдельным HTTP-сервисам с `proxyProtocol: none`.
 
 Внешние проверки выполнены на Google Cloud Shell с проверкой сертификатов. Для mixed и recovery использовалось однократное разрешение DNS в рамках процесса.
 
@@ -76,4 +76,4 @@ python test/e2e/variants.py traefik https://PUBLIC_HOST https://PUBLIC_HOST /pat
 python test/e2e/variants.py direct https://WEB_HOST https://API_HOST /path/to/demo-token.txt
 ```
 
-URL относятся к синтетическим сервисам из первого примера, опубликованным по схемам из README; direct проверяет в том числе намеренно открытый тестовый административный endpoint. Для mixed и recovery используются те же сценарии `test/e2e/stream-client.py` по адресу API. Значения времени измерены в отдельных опытах и зависят от сетевого маршрута.
+URL относятся к синтетическим сервисам из первого примера, опубликованным по схемам из README.ru.md; direct проверяет в том числе намеренно открытый тестовый административный endpoint. Для mixed и recovery используются те же сценарии `test/e2e/stream-client.py` по адресу API. Значения времени измерены в отдельных опытах и зависят от сетевого маршрута.

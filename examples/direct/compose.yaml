@@ -1,0 +1,39 @@
+name: tunnel-publish-direct-demo
+services:
+  app:
+    image: node:24-bookworm-slim
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["node", "/app/demo.mjs"]
+    volumes:
+      - ./demo.mjs:/app/demo.mjs:ro
+    networks: [publish-edge]
+  tunnel-publish:
+    image: ${TUNNEL_PUBLISH_IMAGE:-ghcr.io/lotargo/tunnel-publish:0.1.0}
+    command: ["run", "--config", "/config/publish.yaml"]
+    user: "1000:1000"
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+      - /run/tunnel-publish:uid=1000,gid=1000,mode=0700
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./publish.yaml:/config/publish.yaml:ro
+      - tunnel-publish-state:/state
+    networks: [publish-edge]
+    depends_on: [app]
+    healthcheck:
+      test: ["CMD", "tunnel-publish", "health", "--ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+networks:
+  publish-edge: {}
+volumes:
+  tunnel-publish-state:
